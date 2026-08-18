@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>バイノーラルビート ジェネレーター</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen flex flex-col items-center justify-start py-10 px-4">
+
+<div class="w-full max-w-lg">
+  <h1 class="text-3xl font-bold text-center text-indigo-400 mb-1">🎧 バイノーラルビート ジェネレーター</h1>
+  <p class="text-center text-gray-400 text-sm mb-6">左右の耳に異なる周波数を送り、脳波を誘導します</p>
+
+  <div class="bg-yellow-900 border border-yellow-600 rounded-lg p-3 mb-6 text-yellow-200 text-sm">
+    ⚠️ <strong>ヘッドフォン必須</strong>: バイノーラルビートはスピーカーでは効果がありません。必ずステレオヘッドフォンをご使用ください。
+  </div>
+
+  <!-- Presets -->
+  <div class="bg-gray-800 rounded-xl p-5 mb-5">
+    <h2 class="text-lg font-semibold text-indigo-300 mb-3">🧠 波形プリセット</h2>
+    <div class="grid grid-cols-2 gap-2">
+      <button onclick="applyPreset('delta')" id="btn-delta"
+        aria-label="デルタ波プリセットを選択"
+        class="preset-btn bg-gray-700 hover:bg-indigo-700 rounded-lg p-3 text-left transition-colors">
+        <div class="font-semibold text-blue-300">デルタ波</div>
+        <div class="text-xs text-gray-400">0.5〜4 Hz / 深い睡眠</div>
+      </button>
+      <button onclick="applyPreset('theta')" id="btn-theta"
+        aria-label="シータ波プリセットを選択"
+        class="preset-btn bg-gray-700 hover:bg-indigo-700 rounded-lg p-3 text-left transition-colors">
+        <div class="font-semibold text-teal-300">シータ波</div>
+        <div class="text-xs text-gray-400">4〜8 Hz / 瞑想・創造</div>
+      </button>
+      <button onclick="applyPreset('alpha')" id="btn-alpha"
+        aria-label="アルファ波プリセットを選択"
+        class="preset-btn bg-gray-700 hover:bg-indigo-700 rounded-lg p-3 text-left transition-colors">
+        <div class="font-semibold text-green-300">アルファ波</div>
+        <div class="text-xs text-gray-400">8〜13 Hz / リラックス</div>
+      </button>
+      <button onclick="applyPreset('beta')" id="btn-beta"
+        aria-label="ベータ波プリセットを選択"
+        class="preset-btn bg-gray-700 hover:bg-indigo-700 rounded-lg p-3 text-left transition-colors">
+        <div class="font-semibold text-orange-300">ベータ波</div>
+        <div class="text-xs text-gray-400">13〜30 Hz / 集中・覚醒</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="bg-gray-800 rounded-xl p-5 mb-5 space-y-5">
+    <h2 class="text-lg font-semibold text-indigo-300">⚙️ 周波数設定</h2>
+
+    <div>
+      <label for="baseFreq" class="block text-sm text-gray-300 mb-1">
+        ベース周波数: <span id="baseFreqVal" class="text-indigo-300 font-semibold">200</span> Hz
+      </label>
+      <input type="range" id="baseFreq" min="100" max="400" value="200" step="1"
+        aria-label="ベース周波数スライダー"
+        oninput="updateBase(this.value)"
+        class="w-full accent-indigo-500">
+    </div>
+
+    <div>
+      <label for="diffFreq" class="block text-sm text-gray-300 mb-1">
+        差分周波数（ビート周波数）: <span id="diffFreqVal" class="text-indigo-300 font-semibold">6</span> Hz
+        <span id="waveType" class="ml-2 text-xs text-teal-400"></span>
+      </label>
+      <input type="range" id="diffFreq" min="0.5" max="30" value="6" step="0.5"
+        aria-label="差分周波数スライダー"
+        oninput="updateDiff(this.value)"
+        class="w-full accent-indigo-500">
+    </div>
+
+    <div>
+      <label for="volume" class="block text-sm text-gray-300 mb-1">
+        音量: <span id="volumeVal" class="text-indigo-300 font-semibold">50</span>%
+      </label>
+      <input type="range" id="volume" min="0" max="100" value="50" step="1"
+        aria-label="音量スライダー"
+        oninput="updateVolume(this.value)"
+        class="w-full accent-indigo-500">
+    </div>
+  </div>
+
+  <!-- Info display -->
+  <div class="bg-gray-800 rounded-xl p-4 mb-5 flex justify-around text-center">
+    <div>
+      <div class="text-xs text-gray-400">左耳（L）</div>
+      <div id="leftFreqDisplay" class="text-lg font-bold text-blue-400">200 Hz</div>
+    </div>
+    <div class="text-gray-600 flex items-center text-2xl">→</div>
+    <div>
+      <div class="text-xs text-gray-400">ビートビート</div>
+      <div id="beatFreqDisplay" class="text-lg font-bold text-yellow-400">6 Hz</div>
+    </div>
+    <div class="text-gray-600 flex items-center text-2xl">←</div>
+    <div>
+      <div class="text-xs text-gray-400">右耳（R）</div>
+      <div id="rightFreqDisplay" class="text-lg font-bold text-red-400">206 Hz</div>
+    </div>
+  </div>
+
+  <!-- Visualizer -->
+  <div class="bg-gray-900 rounded-xl p-3 mb-5">
+    <canvas id="vizCanvas" width="460" height="80" class="w-full rounded"></canvas>
+  </div>
+
+  <!-- Play/Stop -->
+  <button onclick="togglePlay()" id="playBtn"
+    aria-label="再生/停止ボタン"
+    class="w-full py-4 rounded-xl text-xl font-bold bg-indigo-600 hover:bg-indigo-500 transition-colors mb-3">
+    ▶ 再生
+  </button>
+
+  <!-- Timer -->
+  <div class="text-center text-gray-400 text-sm" id="timerDisplay">再生時間: 00:00</div>
+</div>
+
+<script>
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+
+let audioCtx = null;
+let leftOsc = null, rightOsc = null, gainNode = null;
+let analyser = null;
+let isPlaying = false;
+let timerInterval = null;
+let elapsedSeconds = 0;
+let animFrameId = null;
+
+let baseFreq = 200;
+let diffFreq = 6;
+let vol = 0.5;
+
+const presets = {
+  delta: { diff: 2, label: 'デルタ波' },
+  theta: { diff: 6, label: 'シータ波' },
+  alpha: { diff: 10, label: 'アルファ波' },
+  beta:  { diff: 20, label: 'ベータ波' },
+};
+
+function applyPreset(type) {
+  const p = presets[type];
+  diffFreq = p.diff;
+  document.getElementById('diffFreq').value = diffFreq;
+  updateDiff(diffFreq);
+  // highlight active
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('bg-indigo-700','ring-2','ring-indigo-400'));
+  const btn = document.getElementById('btn-' + type);
+  if (btn) { btn.classList.add('bg-indigo-700','ring-2','ring-indigo-400'); }
+  if (isPlaying) updateOscillators();
+}
+
+function updateBase(v) {
+  baseFreq = parseFloat(v);
+  document.getElementById('baseFreqVal').textContent = baseFreq;
+  updateDisplay();
+  if (isPlaying) updateOscillators();
+}
+
+function updateDiff(v) {
+  diffFreq = parseFloat(v);
+  document.getElementById('diffFreqVal').textContent = diffFreq;
+  // wave type label
+  let wt = '';
+  if (diffFreq < 4) wt = '(δ デルタ)';
+  else if (diffFreq < 8) wt = '(θ シータ)';
+  else if (diffFreq < 13) wt = '(α アルファ)';
+  else wt = '(β ベータ)';
+  document.getElementById('waveType').textContent = wt;
+  updateDisplay();
+  if (isPlaying) updateOscillators();
+}
+
+function updateVolume(v) {
+  vol = v / 100;
+  document.getElementById('volumeVal').textContent = v;
+  if (gainNode) gainNode.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.01);
+}
+
+function updateDisplay() {
+  document.getElementById('leftFreqDisplay').textContent = baseFreq + ' Hz';
+  document.getElementById('beatFreqDisplay').textContent = diffFreq + ' Hz';
+  document.getElementById('rightFreqDisplay').textContent = (baseFreq + diffFreq) + ' Hz';
+}
+
+function updateOscillators() {
+  if (!leftOsc || !rightOsc) return;
+  leftOsc.frequency.setTargetAtTime(baseFreq, audioCtx.currentTime, 0.05);
+  rightOsc.frequency.setTargetAtTime(baseFreq + diffFreq, audioCtx.currentTime, 0.05);
+}
+
+function togglePlay() {
+  if (isPlaying) {
+    stopAudio();
+  } else {
+    startAudio();
+  }
+}
+
+function startAudio() {
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  // Gain
+  gainNode = audioCtx.createGain();
+  gainNode.gain.value = vol;
+
+  // Analyser
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+
+  // Channel splitter/merger for true binaural
+  const merger = audioCtx.createChannelMerger(2);
+
+  // Left oscillator -> channel 0
+  leftOsc = audioCtx.createOscillator();
+  leftOsc.type = 'sine';
+  leftOsc.frequency.value = baseFreq;
+  const leftGain = audioCtx.createGain();
+  leftGain.gain.value = 1;
+  leftOsc.connect(leftGain);
+  leftGain.connect(merger, 0, 0);
+
+  // Right oscillator -> channel 1
+  rightOsc = audioCtx.createOscillator();
+  rightOsc.type = 'sine';
+  rightOsc.frequency.value = baseFreq + diffFreq;
+  const rightGain = audioCtx.createGain();
+  rightGain.gain.value = 1;
+  rightOsc.connect(rightGain);
+  rightGain.connect(merger, 0, 1);
+
+  merger.connect(gainNode);
+  gainNode.connect(analyser);
+  analyser.connect(audioCtx.destination);
+
+  leftOsc.start();
+  rightOsc.start();
+
+  isPlaying = true;
+  document.getElementById('playBtn').textContent = '⏹ 停止';
+  document.getElementById('playBtn').classList.replace('bg-indigo-600','bg-red-700');
+  document.getElementById('playBtn').classList.replace('hover:bg-indigo-500','hover:bg-red-600');
+
+  elapsedSeconds = 0;
+  timerInterval = setInterval(() => {
+    elapsedSeconds++;
+    const m = String(Math.floor(elapsedSeconds/60)).padStart(2,'0');
+    const s = String(elapsedSeconds%60).padStart(2,'0');
+    document.getElementById('timerDisplay').textContent = '再生時間: ' + m + ':' + s;
+  }, 1000);
+
+  drawViz();
+}
+
+function stopAudio() {
+  if (leftOsc) leftOsc.stop();
+  if (rightOsc) rightOsc.stop();
+  if (audioCtx) audioCtx.close();
+  isPlaying = false;
+  document.getElementById('playBtn').textContent = '▶ 再生';
+  document.getElementById('playBtn').classList.replace('bg-red-700','bg-indigo-600');
+  document.getElementById('playBtn').classList.replace('hover:bg-red-600','hover:bg-indigo-500');
+  clearInterval(timerInterval);
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+  clearCanvas();
+}
+
+function drawViz() {
+  const canvas = document.getElementById('vizCanvas');
+  const ctx = canvas.getContext('2d');
+  const bufferLength = analyser.frequencyBinCount;
+  const dataArray = new Uint8Array(bufferLength);
+
+  function draw() {
+    if (!isPlaying) return;
+    animFrameId = requestAnimationFrame(draw);
+    analyser.getByteTimeDomainData(dataArray);
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#818cf8';
+    ctx.beginPath();
+    const sliceWidth = canvas.width / bufferLength;
+    let x = 0;
+    for (let i = 0; i < bufferLength; i++) {
+      const v = dataArray[i] / 128.0;
+      const y = (v * canvas.height) / 2;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+      x += sliceWidth;
+    }
+    ctx.lineTo(canvas.width, canvas.height / 2);
+    ctx.stroke();
+  }
+  draw();
+}
+
+function clearCanvas() {
+  const canvas = document.getElementById('vizCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+}
+
+// Init
+updateDisplay();
+clearCanvas();
+</script>
+</body>
+</html>
